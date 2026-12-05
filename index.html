@@ -2,451 +2,87 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나 여기 있어</title>
+<meta name="description" content="박수 두 번에 폰이 크게 대답하는 웹앱. 소리는 폰 밖으로 나가지 않습니다.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d0e10">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="나 여기 있어">
-<meta name="description" content="정해진 시간이나 박수·휘파람·호출어에 폰이 소리·진동·빛으로 위치를 알리는 웹앱">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 침착한 생활 도구, 짧은 한국어 문장
-   IDEA: 책상 위 등대 — 평소엔 어둡게 대기, 때가 되면 빛과 소리로 "나 여기 있어"
-   PICTURE: 다음 알람까지 남은 시간을 품은 큰 비컨 링(신호 파동)
-   COLOUR and TYPE: 흑연색 바탕 + 코랄 신호색 + 따뜻한 백색, IBM Plex Sans KR
-   LAYOUT: 시계 → 비컨(남은 시간) → 원터치 프리셋 → 알람 목록 → 상세 설정 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#0d0e10);--card:light-dark(#fff,#17191c);--ink:light-dark(#16171a,#ecebe7);--mut:light-dark(#686a70,#8d9097);--line:light-dark(#dedbd4,#2a2d32);--sig:#ff5a3c;--sig2:light-dark(#d23f22,#ff7a5f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2{margin:0;line-height:1.1;text-wrap:balance}
-button,input,select{font:inherit;color:inherit}
-button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
-input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
-.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px) 60px}
-.mut{color:var(--mut)}
+/* 화면 3개: 시작(탭해서 시작) → 듣기(완전히 검은 화면) → 대답(하얀 화면) */
+:root{--sig:#ff5a3c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:#e9e7e2;font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sig);outline-offset:3px}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.scr.on{display:flex}
+
+/* 시작 */
+#start{background:#0b0b0c;gap:22px;cursor:pointer}
+#start h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+#start .sub{color:#a9a7a2;font-size:17px;margin-top:-14px}
+.go{width:min(62vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ff8d74,var(--sig) 55%,#b8321b);color:#fff;font-size:22px;font-weight:700;box-shadow:0 20px 50px -18px rgba(255,90,60,.7);display:grid;place-items:center;position:relative}
+.go::before,.go::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid var(--sig);opacity:0;animation:ping 2.6s ease-out infinite}
+.go::after{animation-delay:1.3s}
+@keyframes ping{0%{transform:scale(.85);opacity:.6}100%{transform:scale(1.25);opacity:0}}
+.how{list-style:none;padding:0;color:#8f8d88;font-size:14px;line-height:1.8}
+.how b{color:#d6d4cf;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sm{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #2c2c2e;background:#141416;font-size:15px}
+#smsg{color:#ff8a76;font-size:15px;min-height:1.5em;max-width:340px}
+
+/* 듣기: 완전히 검은 화면, 작고 어두운 표시만 */
+#listen{background:#000;cursor:pointer}
+#dot{width:12px;height:12px;border-radius:50%;background:#262626;transition:background .25s,transform .06s linear}
+#dot.hit{background:var(--sig)}
+#ltxt{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:16px;right:16px;color:#3a3a3a;font-size:14px}
+#ltxt.err{color:#ff6b5a}
+#lhint{color:#3a3a3a;font-size:13px;margin-top:4px;min-height:1.4em}
+
+/* 대답: 하얀 화면 */
+#answer{background:#fff;color:#111;cursor:pointer;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{background:#fff}to{background:#ffeccc}}
+#answer b{font-size:clamp(44px,13vw,84px);line-height:1.05;font-weight:800}
+#answer p{font-size:20px;margin-top:18px;font-weight:600;color:#333}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-<style>
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.top h1{font-size:clamp(26px,5vw,36px);font-weight:700}
-#clock{font-size:clamp(28px,6vw,40px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-</style>
-<header class="top">
+<section class="scr on" id="start" aria-label="시작 화면">
   <h1>나 여기 있어</h1>
-  <div id="clock">--:--:--</div>
-</header>
-<p class="mut" style="margin:6px 0 0">정해진 시간에 폰이 먼저 소리·진동·빛으로 자기 위치를 알립니다.</p>
-
-<style>
-.beacon{position:relative;margin:22px auto 8px;width:min(100%,380px);aspect-ratio:1}
-.beacon svg{position:absolute;inset:0;width:100%;height:100%}
-.ring{fill:none;stroke:var(--sig);opacity:0;transform-origin:50% 50%;animation:ping 3.2s ease-out infinite}
-.ring:nth-of-type(2){animation-delay:1.06s}.ring:nth-of-type(3){animation-delay:2.13s}
-.idle .ring{animation:none;opacity:0}
-@keyframes ping{0%{transform:scale(.55);opacity:.55}100%{transform:scale(1);opacity:0}}
-.core{position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8d74,var(--sig) 55%,#b8321b);box-shadow:0 18px 40px -12px rgba(255,90,60,.55),inset 0 -10px 24px rgba(0,0,0,.25);display:grid;place-items:center;text-align:center;color:#fff;padding:8%}
-.idle .core{background:radial-gradient(circle at 35% 30%,#4a4d53,#2b2e33 60%,#1c1e22);box-shadow:inset 0 -10px 24px rgba(0,0,0,.3)}
-#remain{font-size:clamp(30px,9vw,46px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
-#nextLbl{font-size:14px;opacity:.9;margin-top:6px}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.primary{background:var(--sig);border-color:var(--sig);color:#fff;font-weight:600}
-</style>
-<section class="beacon idle" id="beacon" aria-live="polite">
-  <svg viewBox="0 0 100 100" aria-hidden="true">
-    <circle class="ring" cx="50" cy="50" r="48" stroke-width=".8"/>
-    <circle class="ring" cx="50" cy="50" r="48" stroke-width=".8"/>
-    <circle class="ring" cx="50" cy="50" r="48" stroke-width=".8"/>
-  </svg>
-  <div class="core"><div><div id="remain">대기 없음</div><div id="nextLbl">아래에서 알람을 고르세요</div></div></div>
+  <p class="sub">박수 두 번에 폰이 크게 대답합니다</p>
+  <button class="go" id="goBtn" aria-label="탭해서 시작">탭해서 시작</button>
+  <ul class="how">
+    <li><b>충전기</b>에 꽂아 두고, <b>미디어 볼륨</b>을 올려 두세요</li>
+    <li>화면이 까맣게 바뀐 뒤 <b>“짝짝”</b> 두 번 치면 대답합니다</li>
+    <li>소리는 녹음하지 않고, 이 폰 밖으로 나가지 않습니다</li>
+  </ul>
+  <div class="row">
+    <button class="sm" id="previewBtn">대답 소리 들어보기</button>
+    <button class="sm" id="installBtn" hidden>홈 화면에 설치</button>
+  </div>
+  <p id="smsg" aria-live="polite"></p>
 </section>
-<div class="row">
-  <button class="primary" id="standbyBtn">거치 모드 시작</button>
-  <button id="testBtn">지금 울려보기</button>
-  <button id="installBtn" hidden>홈 화면에 설치</button>
-</div>
-<p class="mut" id="sysMsg" style="text-align:center;font-size:14px;margin:10px 0 0"></p>
 
-<style>
-h2{font-size:20px;margin:34px 0 12px}
-.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.preset{min-height:96px;text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
-.preset b{font-size:17px}.preset span{font-size:13px;color:var(--mut)}
-@media(max-width:560px){.presets{grid-template-columns:minmax(0,1fr)}.preset{min-height:64px}}
-</style>
-<h2>원터치 알람</h2>
-<div class="presets">
-  <button class="preset" data-p="hour"><b>1시간 뒤 알람</b><span>지금부터 60분 뒤 1회</span></button>
-  <button class="preset" data-p="leave"><b>퇴근 전 알람</b><span id="leaveSub">매일 18:00</span></button>
-  <button class="preset" data-p="hourly"><b>매시 정각 삐-</b><span>짧은 신호음 3번</span></button>
-</div>
+<section class="scr" id="listen" aria-label="듣는 중">
+  <div id="dot"></div>
+  <p id="lhint" aria-live="polite"></p>
+  <p id="ltxt" aria-live="polite">듣는 중 · 박수 두 번</p>
+</section>
 
-<style>
-.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.list .t{flex:1}.list .t b{display:block}.list .t small{color:var(--mut);font-size:13px}
-.list .x{min-height:40px;padding:0 12px;color:var(--sig2)}
-.empty{padding:16px 0;color:var(--mut);border-bottom:1px solid var(--line)}
-.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
-.add .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.add label{font-size:14px;color:var(--mut)}
-.inl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-@media(max-width:560px){.add{grid-template-columns:minmax(0,1fr)}}
-</style>
-<h2>예약된 알람</h2>
-<ul class="list" id="list"></ul>
-<div class="add">
-  <div class="box">
-    <label for="atTime">특정 시각에 1회</label>
-    <div class="inl"><input type="time" id="atTime" value="18:00"><label class="inl" style="color:var(--ink)"><input type="checkbox" id="atDaily" style="min-height:auto;width:20px;height:20px"> 매일 반복</label></div>
-    <button id="addAt">추가</button>
-  </div>
-  <div class="box">
-    <label for="every">일정 간격마다 짧게</label>
-    <div class="inl"><input type="number" id="every" min="1" max="720" value="30" style="width:90px"> 분마다</div>
-    <button id="addEvery">추가</button>
-  </div>
-</div>
+<section class="scr" id="answer" role="alertdialog" aria-label="대답하는 중">
+  <b>여기 있어요!</b>
+  <p>찾았으면 화면을 탭하세요</p>
+</section>
 
-<style>
-.set{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
-.set .r{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
-.set .r:last-child{border-bottom:0}
-.set .r>span{font-weight:600}.set .r>span small{display:block;font-weight:400;color:var(--mut);font-size:13px}
-.sw{appearance:none;width:52px;height:30px;min-height:30px;border-radius:30px;background:var(--line);position:relative;cursor:pointer;padding:0;border:0}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
-.sw:checked{background:var(--sig)}.sw:checked::after{left:25px}
-#phrase{width:min(100%,320px)}
-</style>
-<h2>소리 · 진동 · 빛</h2>
-<div class="set">
-  <div class="r"><span>알람음<small>점점 커지며 반복</small></span>
-    <select id="sound"><option value="beep">경고음 (삐삐)</option><option value="melody">상승 멜로디</option><option value="voice">음성만</option></select></div>
-  <div class="r"><span>음성 안내<small>신호음 사이에 문구를 읽어줌</small></span><input type="checkbox" class="sw" id="tts"></div>
-  <div class="r"><span>음성 문구</span><input id="phrase" maxlength="60"></div>
-  <div class="r"><span>진동<small>안드로이드에서 강한 패턴 진동</small></span><input type="checkbox" class="sw" id="vib"></div>
-  <div class="r"><span>손전등 점멸<small>카메라 권한 필요 · 지원 기기만</small></span><input type="checkbox" class="sw" id="torch"></div>
-  <div class="r"><span>자동 종료<small>못 찾으면 이 시간 뒤 멈춤</small></span>
-    <select id="maxDur"><option value="60">1분</option><option value="180">3분</option><option value="300">5분</option><option value="0">터치할 때까지</option></select></div>
-</div>
-
-<h2>방해 금지 시간</h2>
-<div class="set">
-  <div class="r"><span>방해 금지 사용<small>이 시간대엔 모든 알람을 건너뜀</small></span><input type="checkbox" class="sw" id="dnd"></div>
-  <div class="r"><span>시간대</span><div class="inl"><input type="time" id="dndFrom"> ~ <input type="time" id="dndTo"></div></div>
-  <div class="r"><span>퇴근 알람 시각<small>원터치 '퇴근 전 알람'에 쓰임</small></span><input type="time" id="leaveAt"></div>
-</div>
-
-<style>
-.meter{flex:1 1 180px;height:12px;border-radius:12px;background:var(--line);overflow:hidden;max-width:320px}
-.meter i{display:block;height:100%;width:0;background:var(--sig);transition:width .08s}
-.meter.hot i{background:#00b86b}
-#sens{accent-color:var(--sig);min-height:auto;width:min(100%,220px);padding:0;border:0;background:none}
-#words{width:min(100%,320px)}
-.lrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-#listenBtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-</style>
-<h2>소리 감지</h2>
-<p class="mut" style="margin:-4px 0 12px">폰이 주변 소리를 듣다가 정해진 신호를 알아들으면 바로 울립니다. 폰이 안 보일 때 박수를 치거나 불러 보세요.</p>
-<div class="set">
-  <div class="r"><span>반응할 소리</span>
-    <select id="lmode"><option value="clap">박수 두 번 (짝짝)</option><option value="whistle">휘파람 (1초 이상)</option><option value="loud">큰 소리 (외침 등)</option><option value="word">호출어 (말로 부르기)</option></select></div>
-  <div class="r"><span>감도<small>높을수록 작은 소리에도 반응 · 오작동이 잦으면 낮추세요</small></span><input type="range" id="sens" min="1" max="10" step="1"></div>
-  <div class="r" id="wordsRow"><span>호출어<small>쉼표로 구분 · 이 말이 들리면 울림</small></span><input id="words" maxlength="80"></div>
-  <div class="r"><span>입력 소리 크기</span><div class="meter" id="meter"><i id="lvl"></i></div></div>
-</div>
-<div class="lrow"><button class="primary" id="listenBtn">듣기 시작</button></div>
-<p class="mut" id="lstat" style="font-size:14px;margin:8px 0 0" aria-live="polite">꺼져 있음</p>
-
-<style>
-.tips{margin-top:34px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
-.tips li{margin:4px 0}
-</style>
-<ul class="tips">
-  <li>폰 브라우저는 화면이 꺼지거나 다른 앱으로 넘어가면 타이머와 소리를 멈춥니다. <b>거치 모드</b>로 화면을 켜 둔 채 충전 거치대에 두세요.</li>
-  <li>소리는 버튼을 한 번 누른 뒤부터 납니다. 알람을 추가하거나 거치 모드를 시작하면 자동으로 소리 권한을 확보합니다.</li>
-  <li>소리 감지는 마이크 권한이 필요하고, 듣는 동안 화면을 켜 두어야 합니다. 거치 모드와 함께 쓰면 좋습니다. 알람이 울리는 동안과 끈 직후 몇 초는 자기 소리에 다시 반응하지 않도록 듣지 않습니다.</li>
-  <li>아이폰은 진동과 손전등을 웹에서 지원하지 않아 소리·화면 점멸·음성으로 알립니다. 안드로이드 Chrome에서는 모두 작동합니다.</li>
-  <li>설정과 알람은 이 기기 브라우저에만 저장됩니다. 마이크 소리는 기기 안에서만 분석하고 어디에도 보내거나 저장하지 않습니다.</li>
-</ul>
-</div>
-
-<style>
-#standby{position:fixed;inset:0;background:#000;color:#3a3c40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:20;text-align:center;padding:20px}
-#standby.on{display:flex}
-#sbRemain{font-size:clamp(56px,18vw,120px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
-#sbExit{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;background:#111;border-color:#222;color:#555}
-#alarm{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;color:#000;cursor:pointer;user-select:none;padding:24px;animation:flash .5s steps(1) infinite}
-#alarm.on{display:flex}
-#alarm b{font-size:clamp(40px,12vw,80px);line-height:1.05}
-#alarm p{font-size:20px;margin:16px 0 0;font-weight:600}
-@keyframes flash{0%{background:#ffe600}25%{background:#00ffd5}50%{background:#ff3df2}75%{background:#fff}}
-</style>
-<div id="standby" role="dialog" aria-label="거치 모드">
-  <button id="sbExit">나가기</button>
-  <div id="sbRemain">--:--</div>
-  <div id="sbNext">다음 알람까지</div>
-  <div id="sbLock" style="font-size:13px;margin-top:18px"></div>
-</div>
-<div id="alarm" role="alertdialog" aria-label="알람 울림">
-  <b>나 여기 있어요!</b>
-  <p>화면 아무 곳이나 터치하면 꺼집니다</p>
-</div>
-
-<script>
-{
-const $=id=>document.getElementById(id);
-const pad=n=>String(n).padStart(2,'0');
-const KEY='phoneBeacon.v1';
-const def={alarms:[],sound:'beep',tts:true,phrase:'주인님, 저 여기 있어요!',vib:true,torch:false,maxDur:'180',dnd:true,dndFrom:'23:00',dndTo:'07:00',leaveAt:'18:00',lmode:'clap',sens:'6',words:'어디 있어, 폰 어디, 나와라'};
-let S=def;
-try{S=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-/* ---- 소리 ---- */
-let ctx=null;
-function unlock(){
-  try{
-    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}
-    if(ctx.state==='suspended')ctx.resume();
-    const b=ctx.createBuffer(1,ctx.sampleRate*0.1,ctx.sampleRate),s=ctx.createBufferSource();
-    s.buffer=b;s.connect(ctx.destination);s.start();
-    if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
-  }catch(e){}
-}
-function tone(f,t0,dur,vol,type){
-  const o=ctx.createOscillator(),g=ctx.createGain();
-  o.type=type||'square';o.frequency.value=f;
-  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-  o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+0.05);
-}
-function pattern(kind,level){
-  if(!ctx)return;
-  const t=ctx.currentTime+0.02,v=Math.min(0.9,0.12+level*0.12);
-  if(kind==='beep'){for(let i=0;i<3;i++)tone(i%2?1320:1760,t+i*0.22,0.16,v)}
-  else if(kind==='melody'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*0.16,0.22,v,'triangle'))}
-}
-function say(){
-  if(!('speechSynthesis' in window))return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(S.phrase||def.phrase);u.lang='ko-KR';u.rate=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}
-}
-
-/* ---- 손전등 ---- */
-let torchTrack=null,torchTimer=null;
-async function torchOn(){
-  try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    torchTrack=st.getVideoTracks()[0];
-    if(!(torchTrack.getCapabilities&&torchTrack.getCapabilities().torch))throw 0;
-    let on=false;
-    torchTimer=setInterval(()=>{on=!on;torchTrack.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})},400);
-  }catch(e){torchOff();msg('이 기기·화면에서는 손전등을 켤 수 없어 화면 점멸로 대신합니다.')}
-}
-function torchOff(){clearInterval(torchTimer);torchTimer=null;if(torchTrack){try{torchTrack.stop()}catch(e){}torchTrack=null}}
-
-/* ---- 알람 발동 ---- */
-let ringing=null,lastStop=0,swReg=null;
-function ring(short){
-  if(ringing)return;
-  unlock();
-  const start=Date.now();let level=0;
-  if(document.hidden&&swReg&&window.Notification&&Notification.permission==='granted'){
-    try{swReg.showNotification('나 여기 있어요!',{body:'폰을 찾으면 화면을 터치해 알람을 끄세요.',icon:'icons/icon-192.png',vibrate:[400,150,400],requireInteraction:true,tag:'beacon'})}catch(e){}
-  }
-  $('alarm').classList.add('on');
-  if(S.torch)torchOn();
-  const cycle=()=>{
-    if(S.sound!=='voice')pattern(S.sound,level);
-    if(S.vib&&navigator.vibrate)navigator.vibrate([400,150,400,150,800]);
-    if((S.tts||S.sound==='voice')&&!short&&level%2===0)setTimeout(say,S.sound==='voice'?0:900);
-    level++;
-    const max=short?8:(+S.maxDur*1000);
-    if(max&&Date.now()-start>=max)stop();
-  };
-  cycle();
-  ringing=setInterval(cycle,short?2600:3200);
-}
-function stop(){
-  clearInterval(ringing);ringing=null;lastStop=Date.now();
-  $('alarm').classList.remove('on');
-  if(navigator.vibrate)navigator.vibrate(0);
-  try{speechSynthesis.cancel()}catch(e){}
-  torchOff();
-}
-$('alarm').addEventListener('pointerdown',stop);
-$('alarm').addEventListener('keydown',stop);
-
-/* ---- 예약 ---- */
-const atToday=hm=>{const[h,m]=hm.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);return d.getTime()};
-function nextFor(a,now){
-  if(a.type==='once')return a.at>now?a.at:null;
-  if(a.type==='daily'){let t=atToday(a.hm);if(t<=now)t+=86400000;return t}
-  if(a.type==='hourly'){const d=new Date(now);d.setMinutes(0,0,0);return d.getTime()+3600000}
-  if(a.type==='every'){const step=a.every*60000;return a.base+Math.ceil((now+1-a.base)/step)*step}
-}
-function inDnd(t){
-  if(!S.dnd)return false;
-  const d=new Date(t),m=d.getHours()*60+d.getMinutes();
-  const [fh,fm]=S.dndFrom.split(':').map(Number),[th,tm]=S.dndTo.split(':').map(Number);
-  const f=fh*60+fm,to=th*60+tm;
-  return f<=to?(m>=f&&m<to):(m>=f||m<to);
-}
-const label=a=>a.type==='once'?'1회 · '+fmtHM(a.at):a.type==='daily'?'매일 '+a.hm:a.type==='hourly'?'매시 정각':a.every+'분마다';
-const fmtHM=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-function add(a){unlock();a.id=Date.now()+Math.random();S.alarms.push(a);save();a.due=nextFor(a,Date.now());render();msg(label(a)+' 알람을 추가했습니다.')}
-
-function render(){
-  const L=$('list');
-  L.innerHTML=S.alarms.length?S.alarms.map(a=>`<li><div class="t"><b>${esc(a.name)}</b><small>${esc(label(a))}${a.due?' · 다음 '+fmtHM(a.due):''}${a.due&&inDnd(a.due)?' (방해 금지로 건너뜀)':''}</small></div><button class="x" data-id="${a.id}" aria-label="${esc(a.name)} 삭제">삭제</button></li>`).join(''):'<li class="empty">예약된 알람이 없습니다.</li>';
-}
-$('list').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.alarms=S.alarms.filter(a=>String(a.id)!==b.dataset.id);save();render()});
-
-document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{
-  const p=b.dataset.p;
-  if(p==='hour')add({type:'once',at:Date.now()+3600000,name:'1시간 뒤 알람'});
-  if(p==='leave')add({type:'daily',hm:S.leaveAt,name:'퇴근 전 알람'});
-  if(p==='hourly'){if(S.alarms.some(a=>a.type==='hourly'))return msg('매시 정각 알람이 이미 있습니다.');add({type:'hourly',short:true,name:'매시 정각 삐-'})}
-}));
-$('addAt').addEventListener('click',()=>{const hm=$('atTime').value;if(!hm)return;
-  if($('atDaily').checked)add({type:'daily',hm,name:hm+' 알람'});
-  else{let t=atToday(hm);if(t<=Date.now())t+=86400000;add({type:'once',at:t,name:hm+' 알람'})}});
-$('addEvery').addEventListener('click',()=>{const n=Math.max(1,Math.min(720,parseInt($('every').value)||30));add({type:'every',every:n,base:Date.now(),short:true,name:n+'분 간격 신호'})});
-
-/* ---- 설정 바인딩 ---- */
-['sound','phrase','maxDur','dndFrom','dndTo','leaveAt','lmode','sens','words'].forEach(k=>{const el=$(k);el.value=S[k];el.addEventListener('change',()=>{S[k]=el.value;save();render();$('leaveSub').textContent='매일 '+S.leaveAt})});
-['tts','vib','torch','dnd'].forEach(k=>{const el=$(k);el.checked=!!S[k];el.addEventListener('change',()=>{S[k]=el.checked;save();render()})});
-$('leaveSub').textContent='매일 '+S.leaveAt;
-
-let msgT;function msg(t){$('sysMsg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('sysMsg').textContent='',6000)}
-
-/* ---- 거치 모드 · Wake Lock ---- */
-let lock=null;
-async function getLock(){
-  try{lock=await navigator.wakeLock.request('screen');$('sbLock').textContent='화면 꺼짐 방지 켜짐';lock.addEventListener('release',()=>{lock=null})}
-  catch(e){$('sbLock').textContent='이 화면에선 꺼짐 방지를 쓸 수 없어요 · 폰 설정에서 화면 자동 꺼짐 시간을 늘려 주세요'}
-}
-$('standbyBtn').addEventListener('click',()=>{unlock();$('standby').classList.add('on');getLock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
-$('sbExit').addEventListener('click',()=>{$('standby').classList.remove('on');if(lock){lock.release().catch(()=>{})}try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('standby').classList.contains('on')&&!lock)getLock()});
-$('testBtn').addEventListener('click',()=>{unlock();ring(false)});
-
-/* ---- 소리 감지 ---- */
-let rec=null,wantRec=false,mic=null,an=null,loop=null,listening=false,baseline=0.01,prevHot=false,peaks=[],sustain=0;
-const lstat=t=>{$('lstat').textContent=t};
-const quiet=()=>ringing||Date.now()-lastStop<4000;
-function setBtn(on){listening=on;$('listenBtn').textContent=on?'듣기 멈춤':'듣기 시작';$('listenBtn').classList.toggle('on',on)}
-function showWords(){$('wordsRow').style.display=S.lmode==='word'?'':'none'}
-showWords();
-$('lmode').addEventListener('change',()=>{showWords();if(listening){stopListen();lstat('반응할 소리를 바꿨습니다. 듣기 시작을 다시 눌러 주세요.')}});
-function fire(why){peaks=[];sustain=0;lstat(why+' 감지! 알람을 울립니다.');ring(false)}
-function heard(text){
-  if(quiet())return;
-  const t=String(text).replace(/\s/g,'');
-  const hit=S.words.split(',').map(w=>w.replace(/\s/g,'')).filter(Boolean).find(w=>t.includes(w));
-  if(hit)fire('“'+hit+'”');
-}
-function analyse(){
-  const buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
-  let sum=0;for(const v of buf)sum+=v*v;const rms=Math.sqrt(sum/buf.length);
-  const k=11-(+S.sens),minAbs=0.015+k*0.01;
-  $('lvl').style.width=Math.min(100,rms*350)+'%';
-  if(quiet()){baseline=0.01;peaks=[];sustain=0;prevHot=false;return}
-  const now=Date.now();
-  if(S.lmode==='clap'){
-    const hot=rms>Math.max(minAbs,baseline*(2.5+k*0.5));
-    $('meter').classList.toggle('hot',hot);
-    if(hot&&!prevHot){peaks=peaks.filter(p=>now-p<1200);const last=peaks[peaks.length-1];
-      if(last&&now-last>=180&&now-last<=1000){fire('박수 두 번');prevHot=hot;return}peaks.push(now)}
-    if(!hot)baseline=baseline*0.95+rms*0.05;
-    prevHot=hot;
-  }else if(S.lmode==='loud'){
-    const hot=rms>minAbs*3;$('meter').classList.toggle('hot',hot);
-    sustain=hot?sustain+40:Math.max(0,sustain-40);if(sustain>=320)fire('큰 소리');
-  }else if(S.lmode==='whistle'){
-    const fb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fb);
-    const hz=ctx.sampleRate/an.fftSize,lo=Math.round(300/hz),a=Math.round(900/hz),b=Math.round(4000/hz),hi=Math.round(6000/hz);
-    let mx=-Infinity,tot=0;for(let i=lo;i<hi;i++){tot+=fb[i];if(i>=a&&i<b&&fb[i]>mx)mx=fb[i]}
-    const hot=mx>-65&&mx-tot/(hi-lo)>18+k*2.5;$('meter').classList.toggle('hot',hot);
-    sustain=hot?sustain+40:0;if(sustain>=900)fire('휘파람');
-  }
-}
-function startListen(){
-  unlock();
-  if(S.lmode==='word'){
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){lstat('이 브라우저는 말 인식을 지원하지 않아요. 안드로이드 Chrome이나 아이폰 Safari에서 열거나 박수·휘파람 감지를 써 주세요.');return}
-    rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;
-    rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)heard(e.results[i][0].transcript)};
-    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){wantRec=false;setBtn(false);lstat('마이크 사용을 허용하지 않아 말 인식을 쓸 수 없어요.')}};
-    rec.onend=()=>{if(wantRec){setTimeout(()=>{try{rec.start()}catch(x){}},300)}else{setBtn(false)}};
-    wantRec=true;
-    try{rec.start();setBtn(true);lstat('호출어를 듣는 중… ('+S.words+')')}catch(x){wantRec=false;lstat('말 인식을 시작하지 못했어요. 다시 눌러 보세요.')}
-    return;
-  }
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){lstat('이 브라우저는 마이크를 지원하지 않아요.');return}
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(st=>{
-    mic=st;an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.2;
-    ctx.createMediaStreamSource(st).connect(an);
-    baseline=0.01;peaks=[];sustain=0;loop=setInterval(analyse,40);setBtn(true);
-    lstat({clap:'박수 두 번을 기다리는 중…',whistle:'휘파람을 기다리는 중…',loud:'큰 소리를 기다리는 중…'}[S.lmode]);
-  }).catch(()=>{setBtn(false);lstat('마이크를 쓸 수 없어요. 브라우저 주소창 옆 자물쇠 아이콘에서 마이크 권한을 허용해 주세요.')});
-}
-function stopListen(){
-  clearInterval(loop);loop=null;
-  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}
-  wantRec=false;if(rec){try{rec.stop()}catch(x){}rec=null}
-  $('lvl').style.width='0';$('meter').classList.remove('hot');setBtn(false);lstat('꺼져 있음');
-}
-$('listenBtn').addEventListener('click',()=>{listening?stopListen():startListen()});
-
-/* ---- 1초 틱 ---- */
-const fmtRem=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+pad(m)+':'+pad(x):pad(m)+':'+pad(x)};
-S.alarms.forEach(a=>a.due=nextFor(a,Date.now()));
-S.alarms=S.alarms.filter(a=>a.due);
-function tick(){
-  const now=Date.now(),d=new Date(now);
-  $('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-  let changed=false;
-  for(const a of S.alarms){
-    if(a.due&&now>=a.due){
-      if(now-a.due<90000&&!inDnd(a.due))ring(!!a.short);
-      a.due=a.type==='once'?null:nextFor(a,now);changed=true;
-    }
-  }
-  if(changed){S.alarms=S.alarms.filter(a=>a.type!=='once'||a.due);save();render()}
-  const up=S.alarms.filter(a=>a.due&&!inDnd(a.due)).sort((x,y)=>x.due-y.due)[0];
-  $('beacon').classList.toggle('idle',!up);
-  $('remain').textContent=up?fmtRem(up.due-now):'대기 없음';
-  $('nextLbl').textContent=up?up.name+' · '+fmtHM(up.due):'아래에서 알람을 고르세요';
-  $('sbRemain').textContent=up?fmtRem(up.due-now):'--:--';
-  $('sbNext').textContent=up?up.name+'까지':'예약된 알람 없음';
-}
-/* ---- PWA: 오프라인 · 설치 · 알림 ---- */
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}
-let deferred=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
-const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-if(isIOS&&!standalone)$('installBtn').hidden=false;
-$('installBtn').addEventListener('click',async()=>{
-  if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('installBtn').hidden=true}
-  else if(isIOS)msg('Safari 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르세요.');
-});
-window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;msg('홈 화면에 설치했습니다.')});
-$('standbyBtn').addEventListener('click',()=>{if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})});
-
-render();tick();setInterval(tick,1000);
-}
-</script>
+<script src="app.js"></script>
 </body>
 </html>
