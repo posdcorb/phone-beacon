@@ -1,6 +1,6 @@
 // 나 여기 있어 — 오프라인 캐시용 서비스 워커
 // 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려야 폰에 새 버전이 반영됩니다.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'phone-beacon-' + VERSION;
 const FILES = [
   './',
@@ -8,6 +8,7 @@ const FILES = [
   './app.js',
   './manifest.webmanifest',
   './icon.svg',
+  './favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
