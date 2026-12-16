@@ -35,7 +35,7 @@
 | `manifest.webmanifest` | 홈 화면 설치 정보 |
 | `_headers` | 보안 규칙, 마이크만 허용 |
 | `wrangler.jsonc` | Cloudflare Workers 배포 설정 |
-| `icon.svg`, `icons/` | Pius 로고 아이콘 |
+| `icons/` | 앱 아이콘·파비콘 (검지 가리키는 손) |
 
 ## 한계
 
